@@ -55,6 +55,7 @@ export const TEXT = {
   DIYKEY_STT_URL: ["Server address", "Checked when you leave the field"],
   DIYKEY_STT_API_KEY: ["API key", "Leave empty if the server has none"],
   DIYKEY_STT_LANGUAGE: ["Language", ""],
+  DIYKEY_STT_MIN_LOGPROB: ["Confidence cutoff", "Drops lines Whisper is less sure of; speech scores above -1, noise below -1.5. -10 keeps all"],
 };
 export const TEXT_ORDER = Object.keys(TEXT);
 // none: the entry for running without this model, and the value that does it.

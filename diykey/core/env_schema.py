@@ -300,6 +300,9 @@ MODULES = [
                     help="Sent as a bearer token when set."),
             setting("DIYKEY_STT_LANGUAGE", "Language", "text",
                     help="ISO-639-1 code; empty lets the model detect it."),
+            setting("DIYKEY_STT_MIN_LOGPROB", "Confidence cutoff", "float", -1.5,
+                    minimum=-10, maximum=0, help="Lines Whisper is less sure of than this "
+                    "(avg_logprob) are dropped as noise; -10 keeps every line."),
             setting("DIYKEY_STT_CAMERAS", "Cameras", "csv",
                     help="Protect camera ids. Empty transcribes every camera Protect sends."),
         ]),

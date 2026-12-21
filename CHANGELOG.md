@@ -65,6 +65,9 @@ to do.
   unset. The first load takes a minute or two and caches 1.6 GB beside the model;
   `DIYKEY_PACKAGE_DEVICE=CPU` keeps it on the CPU.
 - The web console's Features page names the processor each feature uses on a Mac.
+- Speech to text drops lines Whisper is unsure of (`DIYKEY_STT_MIN_LOGPROB`, default -1.5):
+  wind and traffic heard as words, often in another script. Set it in the console's Speech to
+  text settings; -10 keeps every line.
 
 ### Removed
 

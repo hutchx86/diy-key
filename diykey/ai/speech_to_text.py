@@ -19,6 +19,8 @@ OpenAI-compatible transcription endpoint, e.g. OpenVINO Model Server's speech2te
   DIYKEY_STT_MODEL     openai: the model name the server expects; mlx: an mlx-community Whisper
                        repo or a local folder, unset = MLX_MODEL
   DIYKEY_STT_LANGUAGE  ISO-639-1 code; unset = the model detects it
+  DIYKEY_STT_MIN_LOGPROB  lines with a lower avg_logprob are dropped as noise (default
+                       MIN_LOGPROB)
   DIYKEY_STT_CAMERAS   comma-separated camera ids; when set, other cameras are refused before
                        any of their audio is fetched
 
@@ -45,6 +47,9 @@ RATE = 16000
 TIMEOUT_S = 300
 # int16 peak below which the audio is digital silence: Whisper answers that with "Thank you.".
 SILENT_PEAK = 10
+# Whisper's avg_logprob below which a line is wind or traffic heard as words. Its
+# no_speech_prob doesn't separate the two on outdoor microphones, so it isn't used.
+MIN_LOGPROB = -1.5
 # The "-asr-" repos: mlx-audio needs the tokenizer files the plain whisper-*-mlx ones lack.
 MLX_MODEL = "mlx-community/whisper-small-asr-fp16"
 
@@ -194,6 +199,27 @@ def _read_pcm(wav_path):
         return np.frombuffer(w.readframes(w.getnframes()), dtype="<i2")
 
 
+def min_logprob(env):
+    raw = (env.get("DIYKEY_STT_MIN_LOGPROB") or "").strip()
+    try:
+        return float(raw) if raw else MIN_LOGPROB
+    except ValueError:
+        if raw not in _warned:
+            _warned.add(raw)
+            log.warning("DIYKEY_STT_MIN_LOGPROB=%r is not a number; using %s", raw, MIN_LOGPROB)
+        return MIN_LOGPROB
+
+
+def confident(seg, floor):
+    """False for a line Whisper scored below floor. A line without a score (a server that
+    sends none, or NaN) is kept."""
+    try:
+        lp = float(seg.get("avg_logprob"))
+    except (TypeError, ValueError):
+        return True
+    return not lp < floor
+
+
 def transcribe(wav_path, env=None):
     """[{start, end, text}] in seconds from the start of the audio; raises when the server or
     the model fails."""
@@ -208,8 +234,13 @@ def transcribe(wav_path, env=None):
         # A server that ignores timestamp_granularities: the whole audio is one line.
         text = reply.get("text") or ""
         return [{"start": 0.0, "end": None, "text": text}] if text.strip() else []
+    floor = min_logprob(env)
+    kept = [s for s in segments if confident(s, floor)]
+    if len(kept) < len(segments):
+        log.info("stt: dropped %d of %d lines below avg_logprob %s",
+                 len(segments) - len(kept), len(segments), floor)
     return [{"start": s.get("start") or 0.0, "end": s.get("end"), "text": s.get("text") or ""}
-            for s in segments]
+            for s in kept]
 
 
 def stt_entries(segments, start_ms, end_ms, audio_start_ms):

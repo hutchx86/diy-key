@@ -244,6 +244,7 @@ Off by default.
 | `DIYKEY_STT_API_KEY` **console** |  | all | Bearer token (stored 0600 in this file). The orchestrator can't change it. |
 | `DIYKEY_STT_CAMERAS` **console** | `<camera id>,<camera id>` | all | Only these cameras (Protect's ids); others are refused before any audio is fetched. Empty means every camera. The orchestrator can't change it. |
 | `DIYKEY_STT_LANGUAGE` **console** | `en` | all | Fixed language; unset = detected. |
+| `DIYKEY_STT_MIN_LOGPROB` **console** | `-1.5` | all | Drop lines whose average token log-probability (Whisper's avg_logprob) is below this: noise heard as words. -10 keeps every line. |
 
 ## Person re-ID
 
