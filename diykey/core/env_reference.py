@@ -303,6 +303,8 @@ SECTIONS = [
         key("DIYKEY_STT_CAMERAS", "<camera id>,<camera id>", "Only these cameras (Protect's ids); others are "
             "refused before any audio is fetched. Empty means every camera.", local_only=True),
         key("DIYKEY_STT_LANGUAGE", "en", "Fixed language; unset = detected."),
+        key("DIYKEY_STT_MIN_LOGPROB", "-1.5", "Drop lines whose average token log-probability "
+            "(Whisper's avg_logprob) is below this: noise heard as words. -10 keeps every line."),
     ], note="Off by default.", notes={DOCKER: "On only with compose.stt.yaml."}),
     section("Person re-ID", [
         key("DIYKEY_REID_MODEL", "~/.diy-key/models/reid/osnet_ain_x1_0_msmt17.onnx", "OSNet-AIN x1.0 MSMT17: "

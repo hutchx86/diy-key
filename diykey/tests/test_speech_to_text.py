@@ -130,6 +130,31 @@ class TranscribeTest(unittest.TestCase):
         _FakeServer.reply = b'{"text": ""}'
         self.assertEqual(stt.transcribe(self.wav, self._env()), [])
 
+    def _scored(self):
+        _FakeServer.reply = json.dumps({"text": "", "segments": [
+            {"start": 0.0, "end": 1.0, "text": " Merry Christmas.", "avg_logprob": -0.45,
+             "no_speech_prob": 0.83},
+            {"start": 1.0, "end": 2.0, "text": " 한테", "avg_logprob": -4.83,
+             "no_speech_prob": 0.47},
+            {"start": 2.0, "end": 3.0, "text": " Okay.", "avg_logprob": float("nan")},
+            {"start": 3.0, "end": 4.0, "text": " Bye."}]}).encode()
+
+    def test_unsure_lines_are_dropped(self):
+        self._scored()
+        texts = [s["text"] for s in stt.transcribe(self.wav, self._env())]
+        self.assertEqual(texts, [" Merry Christmas.", " Okay.", " Bye."])
+
+    def test_cutoff_setting(self):
+        self._scored()
+        keep_all = stt.transcribe(self.wav, self._env(DIYKEY_STT_MIN_LOGPROB="-10"))
+        self.assertEqual(len(keep_all), 4)
+        strict = stt.transcribe(self.wav, self._env(DIYKEY_STT_MIN_LOGPROB="-0.3"))
+        self.assertEqual([s["text"] for s in strict], [" Okay.", " Bye."])
+
+    def test_bad_cutoff_uses_the_default(self):
+        self.assertEqual(stt.min_logprob({"DIYKEY_STT_MIN_LOGPROB": "low"}), stt.MIN_LOGPROB)
+        self.assertEqual(stt.min_logprob({}), stt.MIN_LOGPROB)
+
     def test_warm_up_posts_one_second_of_silence(self):
         stt.warm_up(self._env())
         _, data = _FakeServer.requests[0][1]["file"]
